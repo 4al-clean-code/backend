@@ -1,0 +1,5 @@
+services:
+  backend:
+    build: .
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
