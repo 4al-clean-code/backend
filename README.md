@@ -2,6 +2,11 @@
 
 API Spring Boot 4 (Maven).
 
+## Calendrier de revue
+
+La date fournie à `CalendarDueDatePolicy` compte comme jour 1. Une fiche de niveau 2 est donc due aux jours 2, 4, 6, etc.
+Il reste à confirmer avec le professeur si ce calendrier commence à la création de chaque fiche ou à une date commune.
+
 ## Prérequis
 
 - Java 25 ou plus récent (`java -version`)
