@@ -28,4 +28,18 @@ class HexagonalArchitectureTest {
             noClasses().that().resideInAPackage(APPLICATION)
                     .should().dependOnClassesThat().resideInAPackage(INFRASTRUCTURE)
                     .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule only_infrastructure_depends_on_frameworks =
+            noClasses().that().resideOutsideOfPackage(INFRASTRUCTURE)
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage("org.springframework..", "org.springdoc..", "io.swagger..", "jakarta..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule rest_adapters_use_only_input_ports_from_application =
+            noClasses().that().resideInAPackage("..backend.infrastructure.adapter.in.rest..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage("..backend.application.service..", "..backend.application.port.out..")
+                    .allowEmptyShould(true);
 }
