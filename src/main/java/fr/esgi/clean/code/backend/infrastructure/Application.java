@@ -1,4 +1,4 @@
-package fr.esgi.clean.code.backend;
+package fr.esgi.clean.code.backend.infrastructure;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
