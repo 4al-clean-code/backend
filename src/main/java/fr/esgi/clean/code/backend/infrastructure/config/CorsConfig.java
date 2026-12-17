@@ -8,16 +8,16 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 
-    private final String frontendOrigin;
+    private final String[] allowedOriginPatterns;
 
-    public CorsConfig(@Value("${frontend.origin:http://localhost:5173}") String frontendOrigin) {
-        this.frontendOrigin = frontendOrigin;
+    public CorsConfig(@Value("${cors.allowed-origin-patterns:*}") String[] allowedOriginPatterns) {
+        this.allowedOriginPatterns = allowedOriginPatterns;
     }
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOrigins(frontendOrigin)
+                .allowedOriginPatterns(allowedOriginPatterns)
                 .allowedMethods("GET", "POST", "PATCH", "OPTIONS")
                 .allowedHeaders("*");
     }
