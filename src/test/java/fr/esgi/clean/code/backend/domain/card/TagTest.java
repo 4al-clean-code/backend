@@ -1,5 +1,7 @@
 package fr.esgi.clean.code.backend.domain.card;
 
+import fr.esgi.clean.code.backend.domain.exception.InvalidTagException;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -21,6 +23,6 @@ class TagTest {
     @ValueSource(strings = {" ", "   ", "\t", "\n"})
     void rejectsNullEmptyOrBlankTag(String invalidTag) {
         assertThatThrownBy(() -> new Tag(invalidTag))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidTagException.class);
     }
 }
