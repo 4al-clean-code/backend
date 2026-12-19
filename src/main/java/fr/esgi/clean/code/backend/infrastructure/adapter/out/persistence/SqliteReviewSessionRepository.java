@@ -2,6 +2,7 @@ package fr.esgi.clean.code.backend.infrastructure.adapter.out.persistence;
 
 import fr.esgi.clean.code.backend.application.port.out.ReviewSessionRepository;
 import fr.esgi.clean.code.backend.domain.card.CardId;
+import fr.esgi.clean.code.backend.domain.card.OwnerId;
 import fr.esgi.clean.code.backend.domain.review.ReviewSession;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -30,11 +31,17 @@ public class SqliteReviewSessionRepository implements ReviewSessionRepository {
     public ReviewSession save(ReviewSession session) {
         Objects.requireNonNull(session, "Review session must not be null");
         transactionTemplate.executeWithoutResult(status -> {
+            String owner = session.getOwner().value();
             String sessionDate = session.getDate().toString();
-            jdbcClient.sql("INSERT INTO review_session (session_date) VALUES (:date) ON CONFLICT(session_date) DO NOTHING")
+            jdbcClient.sql("""
+                            INSERT INTO review_session (owner_id, session_date) VALUES (:owner, :date)
+                            ON CONFLICT(owner_id, session_date) DO NOTHING
+                            """)
+                    .param("owner", owner)
                     .param("date", sessionDate)
                     .update();
-            jdbcClient.sql("DELETE FROM review_session_card WHERE session_date = :date")
+            jdbcClient.sql("DELETE FROM review_session_card WHERE owner_id = :owner AND session_date = :date")
+                    .param("owner", owner)
                     .param("date", sessionDate)
                     .update();
 
@@ -43,9 +50,10 @@ public class SqliteReviewSessionRepository implements ReviewSessionRepository {
             for (int position = 0; position < proposedCardIds.size(); position++) {
                 CardId cardId = proposedCardIds.get(position);
                 jdbcClient.sql("""
-                                INSERT INTO review_session_card (session_date, card_id, position, reviewed)
-                                VALUES (:date, :cardId, :position, :reviewed)
+                                INSERT INTO review_session_card (owner_id, session_date, card_id, position, reviewed)
+                                VALUES (:owner, :date, :cardId, :position, :reviewed)
                                 """)
+                        .param("owner", owner)
                         .param("date", sessionDate)
                         .param("cardId", cardId.value().toString())
                         .param("position", position)
@@ -57,54 +65,55 @@ public class SqliteReviewSessionRepository implements ReviewSessionRepository {
     }
 
     @Override
-    public Optional<ReviewSession> findByDate(LocalDate date) {
+    public Optional<ReviewSession> findByDate(OwnerId owner, LocalDate date) {
+        Objects.requireNonNull(owner, "Session owner must not be null");
         Objects.requireNonNull(date, "Review date must not be null");
-        return findSession(date);
+        return existsByDate(owner, date) ? Optional.of(loadSession(owner, date)) : Optional.empty();
     }
 
     @Override
-    public Optional<ReviewSession> findLatest() {
-        List<LocalDate> dates = jdbcClient.sql("SELECT session_date FROM review_session ORDER BY session_date DESC LIMIT 1")
+    public Optional<ReviewSession> findLatest(OwnerId owner) {
+        Objects.requireNonNull(owner, "Session owner must not be null");
+        return jdbcClient.sql("""
+                        SELECT session_date FROM review_session
+                        WHERE owner_id = :owner
+                        ORDER BY session_date DESC LIMIT 1
+                        """)
+                .param("owner", owner.value())
                 .query((resultSet, rowNumber) -> LocalDate.parse(resultSet.getString("session_date")))
-                .list();
-        return dates.stream().findFirst().flatMap(this::findSession);
+                .optional()
+                .map(date -> loadSession(owner, date));
     }
 
     @Override
-    public boolean existsByDate(LocalDate date) {
+    public boolean existsByDate(OwnerId owner, LocalDate date) {
+        Objects.requireNonNull(owner, "Session owner must not be null");
         Objects.requireNonNull(date, "Review date must not be null");
-        return !jdbcClient.sql("SELECT session_date FROM review_session WHERE session_date = :date")
+        return jdbcClient.sql("SELECT COUNT(*) FROM review_session WHERE owner_id = :owner AND session_date = :date")
+                .param("owner", owner.value())
                 .param("date", date.toString())
-                .query((resultSet, rowNumber) -> resultSet.getString("session_date"))
-                .list()
-                .isEmpty();
+                .query(Integer.class)
+                .single() > 0;
     }
 
-    private Optional<ReviewSession> findSession(LocalDate date) {
-        List<LocalDate> sessionDates = jdbcClient.sql("SELECT session_date FROM review_session WHERE session_date = :date")
-                .param("date", date.toString())
-                .query((resultSet, rowNumber) -> LocalDate.parse(resultSet.getString("session_date")))
-                .list();
-        if (sessionDates.isEmpty()) {
-            return Optional.empty();
-        }
-
+    private ReviewSession loadSession(OwnerId owner, LocalDate date) {
         List<SessionCard> cards = jdbcClient.sql("""
                         SELECT card_id, reviewed
                         FROM review_session_card
-                        WHERE session_date = :date
+                        WHERE owner_id = :owner AND session_date = :date
                         ORDER BY position
                         """)
+                .param("owner", owner.value())
                 .param("date", date.toString())
                 .query(this::toSessionCard)
                 .list();
         List<CardId> proposedIds = cards.stream().map(SessionCard::cardId).toList();
-        ReviewSession session = new ReviewSession(date, proposedIds);
+        ReviewSession session = new ReviewSession(owner, date, proposedIds);
         cards.stream()
                 .filter(SessionCard::reviewed)
                 .map(SessionCard::cardId)
                 .forEach(session::markReviewed);
-        return Optional.of(session);
+        return session;
     }
 
     private SessionCard toSessionCard(ResultSet resultSet, int rowNumber) throws SQLException {

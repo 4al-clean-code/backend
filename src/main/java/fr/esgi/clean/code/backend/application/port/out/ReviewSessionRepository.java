@@ -1,5 +1,6 @@
 package fr.esgi.clean.code.backend.application.port.out;
 
+import fr.esgi.clean.code.backend.domain.card.OwnerId;
 import fr.esgi.clean.code.backend.domain.review.ReviewSession;
 
 import java.time.LocalDate;
@@ -9,9 +10,9 @@ public interface ReviewSessionRepository {
 
     ReviewSession save(ReviewSession session);
 
-    Optional<ReviewSession> findByDate(LocalDate date);
+    Optional<ReviewSession> findByDate(OwnerId owner, LocalDate date);
 
-    Optional<ReviewSession> findLatest();
+    Optional<ReviewSession> findLatest(OwnerId owner);
 
-    boolean existsByDate(LocalDate date);
+    boolean existsByDate(OwnerId owner, LocalDate date);
 }
