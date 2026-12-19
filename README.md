@@ -49,10 +49,13 @@ Le CORS accepte toutes les origines par défaut : n'importe quel front peut appe
 |---|---|---|
 | `DB_PATH` | `./data/revue-de-code.db` | Fichier SQLite (créé au démarrage) |
 | `cors.allowed-origin-patterns` | `*` | Origines autorisées à appeler l'API (ex. `http://localhost:*`) |
-| `review.first-day` | `2026-01-01` | Jour 1 du calendrier de revue |
 | `server.port` | `8080` | Port HTTP |
 
 Exemple : `mvn spring-boot:run -Dspring-boot.run.arguments=--cors.allowed-origin-patterns=http://localhost:*`
+
+## Planification des revues (bonus 1)
+
+Une fiche est proposée en revue quand le délai de son niveau est écoulé depuis sa dernière revue (`LastReviewDueDatePolicy`) : 1, 2, 3, 5, 8 puis 13 jours. Une fiche jamais revue est proposée tout de suite. Le calendrier commun (`CalendarDueDatePolicy`) reste disponible mais n'est plus branché.
 
 ## Endpoints
 

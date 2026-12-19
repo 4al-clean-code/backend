@@ -17,13 +17,12 @@ import fr.esgi.clean.code.backend.application.service.ListMetricsService;
 import fr.esgi.clean.code.backend.application.service.ReviewCardService;
 import fr.esgi.clean.code.backend.application.service.StartReviewSessionService;
 import fr.esgi.clean.code.backend.domain.metric.MetricCatalog;
-import fr.esgi.clean.code.backend.domain.review.CalendarDueDatePolicy;
+import fr.esgi.clean.code.backend.domain.review.LastReviewDueDatePolicy;
 import fr.esgi.clean.code.backend.domain.review.DueDatePolicy;
 import fr.esgi.clean.code.backend.infrastructure.adapter.out.auth.FixedUserProvider;
 import fr.esgi.clean.code.backend.infrastructure.adapter.out.notification.NoOpReviewReminder;
 import fr.esgi.clean.code.backend.infrastructure.adapter.out.persistence.SqliteCardRepository;
 import fr.esgi.clean.code.backend.infrastructure.adapter.out.persistence.SqliteReviewSessionRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -31,7 +30,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
-import java.time.LocalDate;
 import java.util.Objects;
 
 @Configuration
@@ -48,8 +46,8 @@ public class BeanConfig {
     }
 
     @Bean
-    CalendarDueDatePolicy calendarDueDatePolicy(@Value("${review.first-day}") LocalDate firstDay) {
-        return new CalendarDueDatePolicy(firstDay);
+    LastReviewDueDatePolicy lastReviewDueDatePolicy() {
+        return new LastReviewDueDatePolicy();
     }
 
     @Bean
