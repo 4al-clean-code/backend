@@ -40,7 +40,7 @@ public class ReviewCardService implements ReviewCardUseCase {
                 .filter(found -> found.owner().equals(currentOwner))
                 .orElseThrow(() -> new CardNotFoundException(command.cardId()));
 
-        ReviewSession session = reviewSessionRepository.findLatest()
+        ReviewSession session = reviewSessionRepository.findLatest(currentOwner)
                 .orElseThrow(NoActiveReviewSessionException::new);
 
         if (card.isStabilized()) {

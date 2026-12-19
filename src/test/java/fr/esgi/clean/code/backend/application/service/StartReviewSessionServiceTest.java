@@ -52,7 +52,28 @@ class StartReviewSessionServiceTest {
 
         assertThat(session.getDate()).isEqualTo(day1);
         assertThat(session.getProposedCardIds()).containsExactly(level1Card.id());
-        assertThat(sessionRepository.findByDate(day1)).contains(session);
+        assertThat(sessionRepository.findByDate(owner, day1)).contains(session);
+    }
+
+    @Test
+    void letsEachOwnerStartTheirOwnSessionOnTheSameDate() {
+        OwnerId bob = new OwnerId("bob");
+        StartReviewSessionService bobService = new StartReviewSessionService(
+                cardRepository,
+                sessionRepository,
+                new CalendarDueDatePolicy(day1),
+                () -> bob,
+                fixedClock
+        );
+        Card aliceCard = saveCardAt(Level.LEVEL_1, "src/Alice.ts");
+        Card bobCard = cardRepository.save(Card.create(bob, new ModulePath("src/Bob.ts"), metric, Threshold.of(10), List.of()));
+
+        ReviewSession aliceSession = service.startSession(Optional.of(day1));
+        ReviewSession bobSession = bobService.startSession(Optional.of(day1));
+
+        assertThat(aliceSession.getProposedCardIds()).containsExactly(aliceCard.id());
+        assertThat(bobSession.getProposedCardIds()).containsExactly(bobCard.id());
+        assertThat(bobSession.getOwner()).isEqualTo(bob);
     }
 
     @Test

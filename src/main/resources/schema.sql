@@ -15,13 +15,17 @@ CREATE TABLE IF NOT EXISTS card_tag (
 );
 
 CREATE TABLE IF NOT EXISTS review_session (
-    session_date TEXT PRIMARY KEY
+    owner_id     TEXT NOT NULL,
+    session_date TEXT NOT NULL,
+    PRIMARY KEY (owner_id, session_date)
 );
 
 CREATE TABLE IF NOT EXISTS review_session_card (
-    session_date TEXT    NOT NULL REFERENCES review_session (session_date),
+    owner_id     TEXT    NOT NULL,
+    session_date TEXT    NOT NULL,
     card_id      TEXT    NOT NULL REFERENCES card (id),
     position     INTEGER NOT NULL,
     reviewed     INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (session_date, card_id)
+    PRIMARY KEY (owner_id, session_date, card_id),
+    FOREIGN KEY (owner_id, session_date) REFERENCES review_session (owner_id, session_date)
 );

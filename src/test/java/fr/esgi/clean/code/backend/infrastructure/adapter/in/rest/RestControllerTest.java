@@ -93,7 +93,7 @@ class RestControllerTest {
         when(listCardsUseCase.listCards(any())).thenReturn(List.of(card));
         when(createCardUseCase.createCard(any())).thenReturn(card);
         when(startReviewSessionUseCase.startSession(any())).thenReturn(new ReviewSession(
-                LocalDate.of(2026, 12, 8), List.of(card.id())
+                OwnerId.ANONYMOUS, LocalDate.of(2026, 12, 8), List.of(card.id())
         ));
         when(evaluateMeasureUseCase.evaluateMeasure(any(), any())).thenReturn(card.evaluate(Measure.of("85")));
         when(reviewCardUseCase.reviewCard(any())).thenReturn(new ReviewOutcome(

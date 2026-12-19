@@ -165,7 +165,7 @@ class ReviewCardServiceTest {
                 Level.STABILIZED,
                 day1
         ));
-        sessionRepository.save(new ReviewSession(day1, List.of(stabilizedCard.id())));
+        sessionRepository.save(new ReviewSession(alice, day1, List.of(stabilizedCard.id())));
 
         assertThatThrownBy(() -> reviewCardService.reviewCard(new ReviewCardCommand(stabilizedCard.id(), Measure.of(8), false)))
                 .isInstanceOf(CardAlreadyStabilizedException.class);

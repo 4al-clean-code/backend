@@ -45,23 +45,23 @@ public class StartReviewSessionService implements StartReviewSessionUseCase {
         Objects.requireNonNull(date, "Date parameter must not be null");
         LocalDate sessionDate = date.orElseGet(() -> LocalDate.now(clock));
 
-        if (reviewSessionRepository.existsByDate(sessionDate)) {
+        OwnerId owner = currentUserProvider.currentUser();
+        if (reviewSessionRepository.existsByDate(owner, sessionDate)) {
             throw new SessionAlreadyExistsException(sessionDate);
         }
 
-        Set<CardId> carriedOverIds = unreviewedIdsFromPreviousSession();
-        OwnerId owner = currentUserProvider.currentUser();
+        Set<CardId> carriedOverIds = unreviewedIdsFromPreviousSession(owner);
         List<CardId> proposedIds = cardRepository.findAllByOwner(owner).stream()
                 .filter(card -> isEligible(card, sessionDate, carriedOverIds))
                 .map(Card::id)
                 .toList();
 
-        ReviewSession session = new ReviewSession(sessionDate, proposedIds);
+        ReviewSession session = new ReviewSession(owner, sessionDate, proposedIds);
         return reviewSessionRepository.save(session);
     }
 
-    private Set<CardId> unreviewedIdsFromPreviousSession() {
-        return reviewSessionRepository.findLatest()
+    private Set<CardId> unreviewedIdsFromPreviousSession(OwnerId owner) {
+        return reviewSessionRepository.findLatest(owner)
                 .map(previous -> Set.copyOf(previous.unreviewedCardIds()))
                 .orElseGet(Set::of);
     }

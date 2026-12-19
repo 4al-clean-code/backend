@@ -1,6 +1,7 @@
 package fr.esgi.clean.code.backend.domain.review;
 
 import fr.esgi.clean.code.backend.domain.card.CardId;
+import fr.esgi.clean.code.backend.domain.card.OwnerId;
 import fr.esgi.clean.code.backend.domain.exception.CardAlreadyReviewedException;
 import fr.esgi.clean.code.backend.domain.exception.CardNotInSessionException;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,7 @@ class ReviewSessionTest {
 
     @Test
     void refusesToCheckOrMarkACardOutsideTheSession() {
-        ReviewSession session = new ReviewSession(date, List.of(first));
+        ReviewSession session = new ReviewSession(OwnerId.ANONYMOUS, date, List.of(first));
 
         assertThatThrownBy(() -> session.ensureContains(second)).isInstanceOf(CardNotInSessionException.class);
         assertThatThrownBy(() -> session.markReviewed(second)).isInstanceOf(CardNotInSessionException.class);
@@ -30,7 +31,7 @@ class ReviewSessionTest {
 
     @Test
     void refusesASecondReviewOfTheSameCardId() {
-        ReviewSession session = new ReviewSession(date, List.of(first));
+        ReviewSession session = new ReviewSession(OwnerId.ANONYMOUS, date, List.of(first));
         CardId sameId = new CardId(first.value());
 
         session.markReviewed(sameId);
@@ -44,7 +45,7 @@ class ReviewSessionTest {
     void returnsOnlyUnreviewedCardsInTheirProposalOrder() {
         CardId third = CardId.generate();
         List<CardId> proposals = new ArrayList<>(List.of(first, second, first, third));
-        ReviewSession session = new ReviewSession(date, proposals);
+        ReviewSession session = new ReviewSession(OwnerId.ANONYMOUS, date, proposals);
         proposals.clear();
 
         assertThat(session.getDate()).isEqualTo(date);
