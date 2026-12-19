@@ -5,6 +5,8 @@ import fr.esgi.clean.code.backend.domain.exception.CardAlreadyStabilizedExceptio
 import fr.esgi.clean.code.backend.domain.exception.CardNotFoundException;
 import fr.esgi.clean.code.backend.domain.exception.CardNotInSessionException;
 import fr.esgi.clean.code.backend.domain.exception.InvalidMeasureException;
+import fr.esgi.clean.code.backend.domain.exception.InvalidModulePathException;
+import fr.esgi.clean.code.backend.domain.exception.InvalidTagException;
 import fr.esgi.clean.code.backend.domain.exception.InvalidThresholdException;
 import fr.esgi.clean.code.backend.domain.exception.NoActiveReviewSessionException;
 import fr.esgi.clean.code.backend.domain.exception.SessionAlreadyExistsException;
@@ -13,6 +15,7 @@ import fr.esgi.clean.code.backend.infrastructure.adapter.in.rest.dto.ErrorRespon
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -30,7 +33,8 @@ public class ApiExceptionHandler {
             InvalidThresholdException.class,
             InvalidMeasureException.class,
             UnknownMetricException.class,
-            IllegalArgumentException.class,
+            InvalidTagException.class,
+            InvalidModulePathException.class,
             CardNotInSessionException.class,
             CardAlreadyReviewedException.class,
             CardAlreadyStabilizedException.class,
@@ -65,8 +69,20 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> internalError(Exception exception) {
+        if (exception instanceof org.springframework.web.ErrorResponse frameworkError) {
+            return frameworkErrorResponse(frameworkError);
+        }
         LOGGER.error("Unhandled API exception", exception);
         return response(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
+    }
+
+    private ResponseEntity<ErrorResponse> frameworkErrorResponse(org.springframework.web.ErrorResponse frameworkError) {
+        HttpStatusCode status = frameworkError.getStatusCode();
+        HttpStatus knownStatus = HttpStatus.resolve(status.value());
+        String reason = knownStatus == null ? "Request failed" : knownStatus.getReasonPhrase();
+        return ResponseEntity.status(status)
+                .headers(frameworkError.getHeaders())
+                .body(new ErrorResponse(reason));
     }
 
     private String validationMessage(MethodArgumentNotValidException exception) {

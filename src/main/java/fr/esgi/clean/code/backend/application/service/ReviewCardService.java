@@ -35,13 +35,13 @@ public class ReviewCardService implements ReviewCardUseCase {
     public ReviewOutcome reviewCard(ReviewCardCommand command) {
         Objects.requireNonNull(command, "ReviewCardCommand must not be null");
 
-        ReviewSession session = reviewSessionRepository.findLatest()
-                .orElseThrow(NoActiveReviewSessionException::new);
-
         OwnerId currentOwner = currentUserProvider.currentUser();
         Card card = cardRepository.findById(command.cardId())
                 .filter(found -> found.owner().equals(currentOwner))
                 .orElseThrow(() -> new CardNotFoundException(command.cardId()));
+
+        ReviewSession session = reviewSessionRepository.findLatest()
+                .orElseThrow(NoActiveReviewSessionException::new);
 
         if (card.isStabilized()) {
             throw new CardAlreadyStabilizedException();

@@ -20,8 +20,7 @@ public record CreateCardRequest(
         @Positive
         @Schema(description = "Positive metric threshold", example = "80", requiredMode = Schema.RequiredMode.REQUIRED)
         BigDecimal threshold,
-        @NotNull
-        @Schema(description = "Tags attached to the card", example = "[\"backend\"]", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "Tags attached to the card", example = "[\"backend\"]", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         List<@NotBlank String> tags
 ) {
 

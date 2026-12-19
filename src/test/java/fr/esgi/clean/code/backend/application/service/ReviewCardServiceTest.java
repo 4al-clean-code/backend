@@ -129,6 +129,10 @@ class ReviewCardServiceTest {
         Card inSessionCard = cardRepository.save(Card.create(alice, new ModulePath("src/A.ts"), metric, Threshold.of(10), List.of()));
         Card outsideCard = cardRepository.save(new Card(CardId.generate(), alice, new ModulePath("src/B.ts"), metric, Threshold.of(10), List.of(), Level.LEVEL_2, null));
 
+        // Unknown card is reported before the missing session
+        assertThatThrownBy(() -> reviewCardService.reviewCard(new ReviewCardCommand(CardId.generate(), Measure.of(8), false)))
+                .isInstanceOf(CardNotFoundException.class);
+
         // No session started yet
         assertThatThrownBy(() -> reviewCardService.reviewCard(new ReviewCardCommand(inSessionCard.id(), Measure.of(8), false)))
                 .isInstanceOf(NoActiveReviewSessionException.class);

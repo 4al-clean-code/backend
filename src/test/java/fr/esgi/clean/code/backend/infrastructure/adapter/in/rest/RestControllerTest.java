@@ -18,6 +18,8 @@ import fr.esgi.clean.code.backend.domain.exception.CardAlreadyStabilizedExceptio
 import fr.esgi.clean.code.backend.domain.exception.CardNotFoundException;
 import fr.esgi.clean.code.backend.domain.exception.CardNotInSessionException;
 import fr.esgi.clean.code.backend.domain.exception.InvalidMeasureException;
+import fr.esgi.clean.code.backend.domain.exception.InvalidModulePathException;
+import fr.esgi.clean.code.backend.domain.exception.InvalidTagException;
 import fr.esgi.clean.code.backend.domain.exception.InvalidThresholdException;
 import fr.esgi.clean.code.backend.domain.exception.NoActiveReviewSessionException;
 import fr.esgi.clean.code.backend.domain.exception.SessionAlreadyExistsException;
@@ -43,10 +45,13 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -126,6 +131,39 @@ class RestControllerTest {
     }
 
     @Test
+    void createsCardWithoutTagsBecauseTagsAreOptionalInTheContract() throws Exception {
+        mvc.perform(post("/cards")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"module\":\"src/main\",\"metric\":\"TEST_COVERAGE\",\"threshold\":80}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void keepsFrameworkStatusesForUnknownRoutesMethodsAndMediaTypes() throws Exception {
+        mvc.perform(get("/unknown"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Not Found"));
+
+        mvc.perform(delete("/cards"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.message").value("Method Not Allowed"));
+
+        mvc.perform(post("/cards").contentType(MediaType.TEXT_PLAIN).content("card"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.message").value("Unsupported Media Type"));
+    }
+
+    @Test
+    void allowsCrossOriginCallsFromAnyFrontendOrigin() throws Exception {
+        mvc.perform(options("/cards")
+                        .header("Origin", "http://localhost:3000")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"));
+    }
+
+    @Test
     void evaluatesAndReviewsCardsUsingTheSixContractRoutes() throws Exception {
         mvc.perform(post("/cards/{cardId}/evaluation", CARD_ID)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -169,7 +207,8 @@ class RestControllerTest {
         for (RuntimeException exception : List.of(
                 new InvalidThresholdException(new BigDecimal("0")),
                 new InvalidMeasureException(new BigDecimal("-1")),
-                new IllegalArgumentException("Module path must not be blank"),
+                new InvalidModulePathException(),
+                new InvalidTagException(),
                 new CardNotInSessionException(card.id()),
                 new CardAlreadyReviewedException(card.id()),
                 new CardAlreadyStabilizedException(),
